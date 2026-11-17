@@ -1,6 +1,7 @@
 package dev.qixils.crowdcontrol.plugin.fabric.commands;
 
 import com.mojang.brigadier.StringReader;
+import com.mojang.brigadier.context.ContextChain;
 import dev.qixils.crowdcontrol.common.custom.CustomCommandAction;
 import dev.qixils.crowdcontrol.common.custom.CustomCommandData;
 import dev.qixils.crowdcontrol.common.util.ThreadUtil;
@@ -14,11 +15,14 @@ import live.crowdcontrol.cc4j.websocket.payload.PublicEffectPayload;
 import lombok.Getter;
 import net.kyori.adventure.platform.modcommon.MinecraftAudiences;
 import net.kyori.adventure.text.Component;
+import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
+import net.minecraft.commands.ParseContext;
 import net.minecraft.commands.arguments.CompoundTagArgument;
 import net.minecraft.commands.arguments.coordinates.Vec3Argument;
 import net.minecraft.commands.arguments.item.ItemInput;
 import net.minecraft.commands.arguments.item.ItemParser;
+import net.minecraft.commands.execution.ExecutionContext;
 import net.minecraft.core.Holder;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -37,6 +41,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Supplier;
 
 @Getter
@@ -125,8 +130,13 @@ public class CustomCommandsCommand extends ModdedCommand {
 
 		try {
 			Commands commands = plugin.server().getCommands();
-			int result = commands.getDispatcher().execute(commandLine, player.createCommandSourceStack().withSuppressedOutput());
-			return result != 0;
+			CommandSourceStack source = player.createCommandSourceStack().withSuppressedOutput();
+			ContextChain<CommandSourceStack> chain = commands.parseBox().parse(commandLine, ParseContext.of(source)).unpack();
+			AtomicInteger result = new AtomicInteger();
+			Commands.executeCommandInContext(source, ctx -> ExecutionContext.queueInitialCommandExecution(
+				ctx, commandLine, chain, source, (success, value) -> result.set(success ? value : 0)
+			));
+			return result.get() != 0;
 		} catch (Exception e) {
 			plugin.getSLF4JLogger().warn("Failed to run command", e);
 			return false;

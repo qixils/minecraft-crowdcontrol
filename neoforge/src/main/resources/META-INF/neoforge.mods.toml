@@ -27,7 +27,7 @@ side = "BOTH"
 [[dependencies.crowdcontrol]]
 modId = "minecraft"
 type = "required"
-versionRange = "[26.2.99,26.4)"
+versionRange = "[26.3.99,26.5)"
 ordering = "NONE"
 side = "BOTH"
 

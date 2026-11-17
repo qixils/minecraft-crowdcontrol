@@ -16,7 +16,6 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.util.BlockUtil;
-import net.minecraft.util.Mth;
 import net.minecraft.world.level.gameevent.GameEvent;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.NotNull;
@@ -69,7 +68,7 @@ public class TeleportCommand extends ModdedCommand {
 				// wtf mojang gives us variable names now?
 				for (int attempt = 0; attempt < 16; attempt++) {
 					double xx = x + nextDoubleOffset();
-					double yy = Mth.clamp(
+					double yy = Math.clamp(
 						y + nextDoubleOffset(),
 						level.getMinY(),
 						level.getMinY() + level.getLogicalHeight() - 1

@@ -1,11 +1,9 @@
 package dev.qixils.crowdcontrol.plugin.fabric.client.lidar;
 
+import com.mojang.blaze3d.pipeline.RenderPipeline;
 import com.mojang.blaze3d.pipeline.RenderTarget;
 import com.mojang.blaze3d.systems.RenderSystem;
-import com.mojang.blaze3d.vertex.BufferBuilder;
-import com.mojang.blaze3d.vertex.ByteBufferBuilder;
-import com.mojang.blaze3d.vertex.DefaultVertexFormat;
-import com.mojang.blaze3d.vertex.MeshData;
+import com.mojang.blaze3d.vertex.*;
 import com.mojang.renderpearl.api.buffers.GpuBuffer;
 import com.mojang.renderpearl.api.buffers.GpuBufferSlice;
 import com.mojang.renderpearl.api.commands.CommandEncoder;
@@ -14,9 +12,10 @@ import com.mojang.renderpearl.api.device.GpuDevice;
 import com.mojang.renderpearl.api.pipeline.PrimitiveTopology;
 import com.mojang.renderpearl.api.textures.GpuTexture;
 import com.mojang.renderpearl.api.textures.GpuTextureView;
-import com.mojang.renderpearl.api.vertex.VertexFormat;
 import net.minecraft.client.renderer.GameRenderer;
-import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.renderer.RenderPassLayouts;
+import net.minecraft.client.renderer.pipeline.RenderPipelines;
+import net.minecraft.client.renderer.pipeline.variant.DebugPrimitiveRenderPipelineVariant;
 import net.minecraft.client.renderer.state.level.CameraRenderState;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.NotNull;
@@ -50,6 +49,9 @@ final class LidarRenderer {
 	private static final VertexFormat FORMAT = DefaultVertexFormat.POSITION_COLOR;
 	private static final int DOT_BYTES = FORMAT.getVertexSize() * 4;
 	private static final Vector4fc BLACK = new Vector4f(0, 0, 0, 1);
+	private static final RenderPipeline DEBUG_QUADS = RenderPipelines.debugPrimitive(
+		new RenderPipelines.DebugPrimitiveParameters(DebugPrimitiveRenderPipelineVariant.QUADS, null)
+	);
 
 	private final ArrayDeque<LidarDot> pending = new ArrayDeque<>();
 	private final ArrayDeque<Echo> echoes = new ArrayDeque<>();
@@ -137,13 +139,14 @@ final class LidarRenderer {
 
 		try (RenderPass pass = encoder.createRenderPass(
 			() -> "Crowd Control LiDAR",
+			RenderPassLayouts.COLOR_DEPTH,
 			colorTextureView,
 			Optional.empty(),
 			depthTextureView,
 			OptionalDouble.empty()
 		)) {
-			// depth-tested, unculled, untextured translucent quads; exactly what's needed here
-			pass.setPipeline(RenderSystem.getCompiledPipeline(RenderPipelines.DEBUG_QUADS));
+			// depth-tested, unculled, untextured translucent quads
+			pass.setPipeline(RenderSystem.getCompiledPipeline(DEBUG_QUADS, pass.activeSubpass()));
 			RenderSystem.bindDefaultUniforms(pass);
 			pass.setUniform("DynamicTransforms", transforms);
 			pass.setIndexBuffer(indexBuffer, quadIndices.type());

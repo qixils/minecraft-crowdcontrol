@@ -82,12 +82,12 @@ public class AddMapOptionEntryImpl<K, V> implements MapOptionEntry<K, V> {
                     );
 
                     @Override
-                    public void extractRenderState(@NotNull net.minecraft.client.gui.GuiGraphicsExtractor graphics, int mouseX, int mouseY, float pt) {
+                    public void extractRenderState(@NotNull net.minecraft.client.gui.GuiGraphicsExtractor graphics) {
                         button.active = available();
                         button.setX(getDimension().x());
                         button.setY(getDimension().y());
                         button.setWidth(getDimension().width());
-                        button.extractRenderState(graphics, mouseX, mouseY, pt);
+                        button.extractRenderState(graphics);
                     }
 
                     private boolean focused = false;

@@ -59,16 +59,16 @@ public class MapEntryWidget<K, V> extends AbstractWidget implements ContainerEve
 	}
 
 	@Override
-	public void extractRenderState(@NonNull GuiGraphicsExtractor graphics, int mouseX, int mouseY, float a) {
+	public void extractRenderState(@NonNull GuiGraphicsExtractor graphics) {
 		updateButtonStates();
 
 		removeButton.setY(getDimension().y());
 		keyWidget.setDimension(keyWidget.getDimension().withY(getDimension().y()));
 		valueWidget.setDimension(valueWidget.getDimension().withY(getDimension().y()));
 
-		removeButton.extractRenderState(graphics, mouseX, mouseY, a);
-		keyWidget.extractRenderState(graphics, mouseX, mouseY, a);
-		valueWidget.extractRenderState(graphics, mouseX, mouseY, a);
+		removeButton.extractRenderState(graphics);
+		keyWidget.extractRenderState(graphics);
+		valueWidget.extractRenderState(graphics);
 	}
 
 	protected void updateButtonStates() {
