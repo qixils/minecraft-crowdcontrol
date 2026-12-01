@@ -6,6 +6,7 @@ import dev.isxander.yacl3.api.utils.Dimension;
 import dev.isxander.yacl3.gui.AbstractWidget;
 import dev.isxander.yacl3.gui.TooltipButtonWidget;
 import dev.isxander.yacl3.gui.YACLScreen;
+import net.minecraft.client.gui.narration.NarrationTrigger;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
 import org.jetbrains.annotations.NotNull;
@@ -72,7 +73,7 @@ public class AddMapOptionEntryImpl<K, V> implements MapOptionEntry<K, V> {
             @Override
             public AbstractWidget provideWidget(YACLScreen screen, Dimension<Integer> dim) {
                 return new AbstractWidget(dim) {
-                    private final TooltipButtonWidget button = new TooltipButtonWidget(
+	                private final TooltipButtonWidget button = new TooltipButtonWidget(
                             screen, dim.x(), dim.y(), dim.width(), 20,
                             Component.literal("\u2795 ").append(Component.translatable("yacl.list.add_top")), null,
                             btn -> {
@@ -116,6 +117,11 @@ public class AddMapOptionEntryImpl<K, V> implements MapOptionEntry<K, V> {
                     public boolean mouseDragged(MouseButtonEvent event, double deltaX, double deltaY) {
                         return button.mouseDragged(event, deltaX, deltaY);
                     }
+
+					@Override
+					public NarrationPriority narrationPriority(NarrationTrigger narrationTrigger) {
+						return NarrationPriority.of(this.isFocused(), this.button.isHovered(), narrationTrigger);
+					}
 
                     public void updateNarration(net.minecraft.client.gui.narration.NarrationElementOutput output) {
                         // ignored
