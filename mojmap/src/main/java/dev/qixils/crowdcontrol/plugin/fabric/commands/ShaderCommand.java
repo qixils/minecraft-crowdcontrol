@@ -1,6 +1,7 @@
 package dev.qixils.crowdcontrol.plugin.fabric.commands;
 
 import dev.qixils.crowdcontrol.TriState;
+import dev.qixils.crowdcontrol.common.EventListener;
 import dev.qixils.crowdcontrol.common.command.impl.Shader;
 import dev.qixils.crowdcontrol.common.util.ThreadUtil;
 import dev.qixils.crowdcontrol.plugin.fabric.ModdedCommand;
@@ -24,6 +25,7 @@ import java.util.*;
 import java.util.function.Supplier;
 
 @Getter
+@EventListener
 public class ShaderCommand extends ModdedCommand implements CCTimedEffect {
 	private final @NotNull String effectName;
 	private final @NotNull Identifier postEffect;
