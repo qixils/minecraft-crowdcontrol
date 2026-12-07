@@ -2,18 +2,21 @@ package dev.qixils.crowdcontrol.plugin.fabric;
 
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import dev.qixils.crowdcontrol.common.VersionMetadata;
+import dev.qixils.crowdcontrol.common.util.PermissionWrapper;
 import dev.qixils.crowdcontrol.plugin.fabric.packets.fabric.PacketUtilImpl;
-import dev.qixils.crowdcontrol.plugin.fabric.util.FabricPermissionUtil;
-import dev.qixils.crowdcontrol.plugin.fabric.utils.PermissionUtil;
 import lombok.Getter;
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
+import net.fabricmc.fabric.api.permission.v1.PermissionContextOwner;
+import net.fabricmc.fabric.api.permission.v1.PermissionPredicates;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.permissions.PermissionLevel;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -21,10 +24,36 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.function.Predicate;
 
 @Getter
 public class FabricCrowdControlPlugin extends ModdedCrowdControlPlugin implements ModInitializer {
-	private final PermissionUtil permissionUtil = new FabricPermissionUtil();
+	private static boolean checkPermission(@NotNull PermissionContextOwner owner, @NotNull PermissionWrapper permission) {
+		Identifier id = permissionId(permission);
+		PermissionLevel level = defaultLevel(permission);
+		return level == null
+			? owner.checkPermission(id, false)
+			: owner.checkPermission(id, level);
+	}
+
+	@Override
+	public boolean hasPermission(@NotNull CommandSourceStack source, @NotNull PermissionWrapper permission) {
+		return checkPermission(source, permission);
+	}
+
+	@Override
+	public boolean hasPermission(@NotNull ServerPlayer player, @NotNull PermissionWrapper permission) {
+		return checkPermission(player, permission);
+	}
+
+	@Override
+	public @NotNull Predicate<CommandSourceStack> permissionPredicate(@NotNull PermissionWrapper permission) {
+		Identifier id = permissionId(permission);
+		PermissionLevel level = defaultLevel(permission);
+		return level == null
+			? PermissionPredicates.require(id)
+			: PermissionPredicates.require(id, level);
+	}
 
 	@Override
 	public void onInitialize() {

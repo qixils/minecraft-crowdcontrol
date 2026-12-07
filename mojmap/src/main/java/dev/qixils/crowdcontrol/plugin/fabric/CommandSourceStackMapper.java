@@ -32,6 +32,6 @@ public class CommandSourceStackMapper implements EntityMapper<CommandSourceStack
 
 	@Override
 	public boolean hasPermission(@NotNull CommandSourceStack entity, @NotNull PermissionWrapper perm) {
-		return plugin.getPermissionUtil().check(entity, perm);
+		return plugin.hasPermission(entity, perm);
 	}
 }

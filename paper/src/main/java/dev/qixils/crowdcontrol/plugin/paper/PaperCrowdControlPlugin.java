@@ -11,16 +11,17 @@ import dev.qixils.crowdcontrol.common.mc.MCCCPlayer;
 import dev.qixils.crowdcontrol.common.packets.*;
 import dev.qixils.crowdcontrol.common.packets.util.ExtraFeature;
 import dev.qixils.crowdcontrol.common.util.GameEvents;
+import dev.qixils.crowdcontrol.common.util.PermissionWrapper;
 import dev.qixils.crowdcontrol.common.util.SemVer;
 import dev.qixils.crowdcontrol.common.util.TextUtilImpl;
 import dev.qixils.crowdcontrol.plugin.paper.mc.PaperPlayer;
+import dev.qixils.crowdcontrol.plugin.paper.permissions.PaperPermissions;
 import dev.qixils.crowdcontrol.plugin.paper.utils.PaperUtil;
 import io.papermc.paper.ServerBuildInfo;
 import io.papermc.paper.command.brigadier.CommandSourceStack;
 import io.papermc.paper.plugin.lifecycle.event.types.LifecycleEvents;
 import io.papermc.paper.text.PaperComponents;
 import io.papermc.paper.world.flag.FeatureDependant;
-import io.papermc.paper.plugin.lifecycle.event.types.LifecycleEvents;
 import lombok.Getter;
 import lombok.SneakyThrows;
 import lombok.experimental.Accessors;
@@ -41,18 +42,19 @@ import org.bukkit.event.player.PlayerAdvancementDoneEvent;
 import org.bukkit.event.player.PlayerJoinEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.persistence.PersistentDataType;
+import org.geysermc.configurate.yaml.YamlConfigurationLoader;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
-import org.spongepowered.configurate.yaml.YamlConfigurationLoader;
 
 import java.nio.file.Path;
 import java.util.*;
 import java.util.concurrent.Executor;
+import java.util.function.Predicate;
 
 public final class PaperCrowdControlPlugin extends Plugin<Player, CommandSourceStack> implements Listener {
 	public static final @NotNull ComponentLogger LOGGER = ComponentLogger.logger("CrowdControl/Plugin");
 	public static final @NotNull SemVer MINECRAFT_MIN_VERSION = new SemVer(1, 20, 6);
-	public static final @NotNull SemVer MINECRAFT_VERSION = new SemVer(Bukkit.getMinecraftVersion());
+	public static final @NotNull SemVer MINECRAFT_VERSION;
 	private static final Map<String, Boolean> VALID_SOUNDS = new HashMap<>();
 	public static final PersistentDataType<Byte, Boolean> BOOLEAN_TYPE = new BooleanDataType();
 	public static final PersistentDataType<String, Component> COMPONENT_TYPE = new ComponentDataType();
@@ -71,6 +73,8 @@ public final class PaperCrowdControlPlugin extends Plugin<Player, CommandSourceS
 	@Getter
 	@Accessors(fluent = true)
 	private final EntityMapper<CommandSourceStack> commandSenderMapper = new CommandSourceStackMapper(new CommandSenderMapper<>(this));
+	@Getter
+	private final PaperPermissions permissions;
 	private final SoftLockResolver softLockResolver = new SoftLockResolver(this);
 	@Getter
 	private final PaperPlayerManager playerManager = new PaperPlayerManager(this);
@@ -89,9 +93,22 @@ public final class PaperCrowdControlPlugin extends Plugin<Player, CommandSourceS
 	@NotNull
 	private final YamlConfigurationLoader configLoader;
 
+	static {
+		String mcVerString = Bukkit.getMinecraftVersion();
+		SemVer mcVer = new SemVer(99, 0); // large number to pass "old version unsupported" checks
+		try {
+			mcVer = new SemVer(mcVerString.split("[^0-9.]", 2)[0]);
+			LOGGER.debug("Minecraft version {}", mcVer);
+		} catch (RuntimeException e) {
+			LOGGER.warn("Unknown Minecraft version '{}'", mcVerString);
+		}
+		MINECRAFT_VERSION = mcVer;
+	}
+
 	public PaperCrowdControlPlugin(@NotNull PaperLoader paperPlugin) {
 		super(Player.class, CommandSourceStack.class);
 		this.paperPlugin = paperPlugin;
+		this.permissions = new PaperPermissions(paperPlugin);
 		syncExecutor = runnable -> Bukkit.getGlobalRegionScheduler().execute(paperPlugin, runnable);
 		asyncExecutor = runnable -> Bukkit.getAsyncScheduler().runNow(paperPlugin, $ -> runnable.run());
 		this.dataFolder = paperPlugin.getDataPath().resolve("Data");
@@ -156,6 +173,9 @@ public final class PaperCrowdControlPlugin extends Plugin<Player, CommandSourceS
 		}
 
 		initCrowdControl();
+
+		permissions.register(getUsePermission());
+		permissions.register(ADMIN_PERMISSION);
 
 		Bukkit.getPluginManager().registerEvents(this, paperPlugin);
 		Bukkit.getPluginManager().registerEvents(softLockResolver, paperPlugin);
@@ -230,6 +250,21 @@ public final class PaperCrowdControlPlugin extends Plugin<Player, CommandSourceS
 	@Override
 	public @Nullable Player asPlayer(@NotNull CommandSourceStack sender) {
 		return objAsPlayer(sender.getSender());
+	}
+
+	@Override
+	public @NotNull Predicate<CommandSourceStack> permissionPredicate(PermissionWrapper permission) {
+		// TODO: do they have a proper api for this?
+		return source -> commandSenderMapper.hasPermission(source, permission);
+	}
+
+	@Override
+	public void loadConfig() {
+		super.loadConfig();
+		// conditional prevents a race condition issue with folia
+		if (paperPlugin.isEnabled())
+			// re-register default value in case it changed
+			permissions.register(getUsePermission());
 	}
 
 	@Override

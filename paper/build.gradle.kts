@@ -3,8 +3,6 @@ import me.modmuss50.mpp.ReleaseType
 import xyz.jpenilla.runpaper.task.RunServer
 
 val minecraftVersion = project.property("minecraftVersion") as String
-val configurateVersion = project.property("configurateVersion") as String
-val luckPermsVersion = project.property("luckPermsVersion") as String
 val paperBuild = project.property("paperBuild") as String
 
 val mcVersionSeries = minecraftVersion.split("-")[0]
@@ -21,10 +19,26 @@ plugins {
     id("com.gradleup.shadow")
 }
 
+// Paper started shipping a fork of Configurate that they've been contributing to,
+//  which they've marked as exclusive from the original Configurate,
+//  and which annoyingly is still being shipped in Adventure's Configurate serializer.
+// So we have to mark some resolutions for those issues in favor of the new version.
+// Note that core has not changed the packages within its code
+//  but the implementations such as configurate-yaml have.
+// (This is fine for us, for now, unless they rename core's packages too.)
+configurations.configureEach {
+    resolutionStrategy.capabilitiesResolution.all {
+        if (capability.group == "org.spongepowered" && capability.name.startsWith("configurate-")) {
+            candidates
+                .firstOrNull { (it.id as? ModuleComponentIdentifier)?.group == "org.geysermc.configurate" }
+                ?.let { select(it).because("Paper provides GeyserMC's Configurate fork at runtime") }
+        }
+    }
+}
+
 dependencies {
     implementation(project(":base-common"))
-    compileOnly("org.spongepowered:configurate-yaml:$configurateVersion")
-    compileOnly("net.luckperms:api:$luckPermsVersion")
+    // configurate-yaml is provided by the Paper dev bundle
 
     paperweight.paperDevBundle("$minecraftVersion.build.$paperBuild")
 //    compileOnly("io.papermc.paper:paper-api:$minecraftVersion.build.+")
@@ -44,7 +58,6 @@ bukkit {
 
     foliaSupported = true
 
-    softDepend = listOf("LuckPerms")
 }
 
 // configure runServer task
@@ -96,8 +109,8 @@ fun RunServer.configure(mcVersion: String) {
 val changelogGenerator = providers.fileContents(parent!!.layout.projectDirectory.file("CHANGELOG.md")).asText.map { it.split(Regex("## [\\d.]+")).getOrNull(1)?.trim() ?: "" }
 
 publishMods {
-    val versionFrom = "26.3"
-    val versionTo = "26.3"
+    val versionFrom = "26.4"
+    val versionTo = "26.4"
 
     // TODO: update `file.set` to match hangar? i guess that's for javadocs? i dont think those are enabled atm anyway
     file.set(tasks.shadowJar.get().archiveFile)

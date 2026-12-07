@@ -32,13 +32,6 @@ ordering = "NONE"
 side = "BOTH"
 
 [[dependencies.crowdcontrol]]
-modId = "luckperms"
-type = "optional"
-ordering = "AFTER"
-side = "SERVER"
-referralUrl = "https://luckperms.net/download"
-
-[[dependencies.crowdcontrol]]
 modId = "adventure_platform_neoforge"
 type = "required"
 ordering = "AFTER"

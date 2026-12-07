@@ -36,8 +36,7 @@
     "fabric-api": "*",
     "minecraft": ">=26.4- <26.5",
     "adventure-platform-fabric": "*",
-    "net_kyori_adventure-api": "*",
-    "fabric-permissions-api-v0": "*"
+    "net_kyori_adventure-api": "*"
   },
   "recommends": {
     "languagereload": "*",
