@@ -110,17 +110,6 @@ sourceSets.configureEach {
 
 // end todo
 
-// TODO: is this still necessary?
-//tasks.processResources {
-//    inputs.property("version", project.version)
-//    inputs.property("minecraftVersion", mojmapVersion)
-//    filteringCharset = "UTF-8"
-//
-//    filesMatching("fabric.mod.json") {
-//        expand("version" to versionId)
-//    }
-//}
-
 publishMods {
     val versionFrom = "26.1"
     val versionTo = "26.1.2"
