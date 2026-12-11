@@ -110,7 +110,6 @@ public class CommandRegister extends AbstractCommandRegister<Player, PaperCrowdC
 			() -> new DrainCommand(plugin),
 			() -> new FloorIsLavaCommand(plugin),
 			() -> new MegaMineCommand(plugin),
-			() -> new DrainCommand(plugin),
 			() -> new AgeCommand(plugin, true),
 			() -> new AgeCommand(plugin, false)
 		));
