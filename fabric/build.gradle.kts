@@ -42,7 +42,7 @@ dependencies {
 
     implementation(include("net.kyori:adventure-platform-fabric:$adventurePlatformModVersion")!!)
     implementation("com.terraformersmc:modmenu:$modMenuVersion")
-//    implementation("maven.modrinth:language-reload:$languageReloadVersion")
+    implementation("maven.modrinth:language-reload:$languageReloadVersion")
     implementation("dev.isxander:yet-another-config-lib:$yaclVersion-fabric") {
         // TODO is this even in there
         exclude(group = "net.fabricmc.fabric-api")
@@ -107,17 +107,6 @@ sourceSets.configureEach {
 //}
 
 // end todo
-
-// TODO: is this still necessary?
-//tasks.processResources {
-//    inputs.property("version", project.version)
-//    inputs.property("minecraftVersion", mojmapVersion)
-//    filteringCharset = "UTF-8"
-//
-//    filesMatching("fabric.mod.json") {
-//        expand("version" to versionId)
-//    }
-//}
 
 publishMods {
     val versionFrom = "26.4"
