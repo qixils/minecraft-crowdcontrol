@@ -5,7 +5,6 @@ val adventureVersion = project.property("adventureVersion") as String
 val adventurePlatformModVersion = project.property("adventurePlatformModVersion") as String
 val modMenuVersion = project.property("modMenuVersion") as String
 val configurateVersion = project.property("configurateVersion") as String
-val luckoPermissionsApiVersion = project.property("luckoPermissionsApiVersion") as String
 val languageReloadVersion = project.property("languageReloadVersion") as String
 val crowdControlVersion = project.property("crowdControlVersion") as String
 val javaWebSocketVersion = project.property("javaWebSocketVersion") as String
@@ -43,8 +42,7 @@ dependencies {
 
     implementation(include("net.kyori:adventure-platform-fabric:$adventurePlatformModVersion")!!)
     implementation("com.terraformersmc:modmenu:$modMenuVersion")
-    implementation(include("me.lucko:fabric-permissions-api:$luckoPermissionsApiVersion")!!)
-//    implementation("maven.modrinth:language-reload:$languageReloadVersion")
+    implementation("maven.modrinth:language-reload:$languageReloadVersion")
     implementation("dev.isxander:yet-another-config-lib:$yaclVersion-fabric") {
         // TODO is this even in there
         exclude(group = "net.fabricmc.fabric-api")
@@ -110,20 +108,9 @@ sourceSets.configureEach {
 
 // end todo
 
-// TODO: is this still necessary?
-//tasks.processResources {
-//    inputs.property("version", project.version)
-//    inputs.property("minecraftVersion", mojmapVersion)
-//    filteringCharset = "UTF-8"
-//
-//    filesMatching("fabric.mod.json") {
-//        expand("version" to versionId)
-//    }
-//}
-
 publishMods {
-    val versionFrom = "26.3"
-    val versionTo = "26.3"
+    val versionFrom = "26.4"
+    val versionTo = "26.4"
     val curseforgeVersion = ""
 
     file.set(tasks.jar.get().archiveFile)

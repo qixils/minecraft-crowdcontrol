@@ -33,7 +33,7 @@ public class ServerPlayerMapper implements PlayerEntityMapper<ServerPlayer> {
 
 	@Override
 	public boolean hasPermission(@NotNull ServerPlayer entity, @NotNull PermissionWrapper perm) {
-		return plugin.getPermissionUtil().check(entity, perm);
+		return plugin.hasPermission(entity, perm);
 	}
 
 	@Override

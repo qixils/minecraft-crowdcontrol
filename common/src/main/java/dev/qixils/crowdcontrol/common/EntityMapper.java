@@ -71,26 +71,6 @@ public interface EntityMapper<E> {
 	boolean hasPermission(@NotNull E entity, @NotNull PermissionWrapper perm);
 
 	/**
-	 * Determines if the provided entity is an administrator. This is defined as the object having
-	 * the {@link Plugin#ADMIN_PERMISSION} permission node or being a Minecraft operator.
-	 *
-	 * @param entity the entity to check
-	 * @return true if the entity is an administrator
-	 */
-	default boolean isAdmin(@NotNull E entity) {
-		if (hasPermission(entity, Plugin.ADMIN_PERMISSION)) return true;
-
-		Plugin plugin = getPlugin();
-		Object player = null;
-		try {
-			player = plugin.asPlayer(entity);
-		} catch (Exception ignored) {
-		}
-		if (player == null) return false;
-		return plugin.globalEffectsUsableFor(player);
-	}
-
-	/**
 	 * Fetches the locale of an entity.
 	 *
 	 * @param entity the entity to fetch the locale of

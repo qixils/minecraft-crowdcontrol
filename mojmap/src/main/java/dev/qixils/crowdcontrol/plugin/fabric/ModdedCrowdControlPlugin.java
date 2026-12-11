@@ -1,5 +1,9 @@
 package dev.qixils.crowdcontrol.plugin.fabric;
 
+import com.mojang.brigadier.arguments.ArgumentType;
+import com.mojang.brigadier.suggestion.SuggestionProvider;
+import com.mojang.brigadier.suggestion.Suggestions;
+import com.mojang.brigadier.suggestion.SuggestionsBuilder;
 import dev.qixils.crowdcontrol.TriState;
 import dev.qixils.crowdcontrol.common.EntityMapper;
 import dev.qixils.crowdcontrol.common.PlayerEntityMapper;
@@ -10,6 +14,7 @@ import dev.qixils.crowdcontrol.common.command.CommandConstants;
 import dev.qixils.crowdcontrol.common.mc.MCCCPlayer;
 import dev.qixils.crowdcontrol.common.packets.util.ExtraFeature;
 import dev.qixils.crowdcontrol.common.util.GameEvents;
+import dev.qixils.crowdcontrol.common.util.PermissionWrapper;
 import dev.qixils.crowdcontrol.common.util.SemVer;
 import dev.qixils.crowdcontrol.plugin.fabric.event.EventManager;
 import dev.qixils.crowdcontrol.plugin.fabric.event.Join;
@@ -21,7 +26,6 @@ import dev.qixils.crowdcontrol.plugin.fabric.packets.ResponseVersionC2S;
 import dev.qixils.crowdcontrol.plugin.fabric.packets.ServerPacketContext;
 import dev.qixils.crowdcontrol.plugin.fabric.utils.ClientAdapter;
 import dev.qixils.crowdcontrol.plugin.fabric.utils.MojmapTextUtil;
-import dev.qixils.crowdcontrol.plugin.fabric.utils.PermissionUtil;
 import lombok.Getter;
 import lombok.Setter;
 import lombok.experimental.Accessors;
@@ -31,14 +35,20 @@ import net.kyori.adventure.platform.modcommon.MinecraftServerAudiences;
 import net.kyori.adventure.pointer.Pointered;
 import net.kyori.adventure.text.Component;
 import net.minecraft.commands.CommandSourceStack;
+import net.minecraft.commands.arguments.StringArgument;
+import net.minecraft.commands.suggestions.SuggestionProviders;
 import net.minecraft.core.Holder;
 import net.minecraft.core.Registry;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.permissions.Permission;
+import net.minecraft.server.permissions.PermissionLevel;
+import net.minecraft.server.permissions.PermissionSet;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
@@ -53,6 +63,7 @@ import org.spongepowered.configurate.hocon.HoconConfigurationLoader;
 import java.nio.file.Path;
 import java.util.*;
 import java.util.concurrent.*;
+import java.util.function.Function;
 import java.util.stream.Stream;
 
 import static net.minecraft.resources.Identifier.fromNamespaceAndPath;
@@ -275,7 +286,69 @@ public abstract class ModdedCrowdControlPlugin extends Plugin<ServerPlayer, Comm
 		return adventure().asNative(toAdventure(text, viewer));
 	}
 
-	public abstract PermissionUtil getPermissionUtil();
+	/**
+	 * Checks if a command source has a permission.
+	 *
+	 * @param source command source
+	 * @param permission permission to check
+	 * @return whether the source has the permission
+	 */
+	public abstract boolean hasPermission(@NotNull CommandSourceStack source, @NotNull PermissionWrapper permission);
+
+	/**
+	 * Checks if a player has a permission.
+	 *
+	 * @param player player
+	 * @param permission permission to check
+	 * @return whether the player has the permission
+	 */
+	public abstract boolean hasPermission(@NotNull ServerPlayer player, @NotNull PermissionWrapper permission);
+
+	/**
+	 * Gets the vanilla command level which grants the provided permission by default.
+	 *
+	 * @param permission permission to look up
+	 * @return default command level, or {@code null} if no level grants this permission by default
+	 */
+	public static @Nullable PermissionLevel defaultLevel(@NotNull PermissionWrapper permission) {
+		int level = permission.getPermissionLevel();
+		if (level < 0) return null;
+		return PermissionLevel.byId(level);
+	}
+
+	/**
+	 * Checks if a permission set is granted a permission by its {@link #defaultLevel(PermissionWrapper) default level}.
+	 *
+	 * @param permissions permission set to check
+	 * @param permission permission to check
+	 * @return whether the permission is granted by default
+	 */
+	public static boolean hasDefaultPermission(@NotNull PermissionSet permissions, @NotNull PermissionWrapper permission) {
+		PermissionLevel level = defaultLevel(permission);
+		return level != null && permissions.hasPermission(new Permission.HasCommandLevel(level));
+	}
+
+	/**
+	 * Gets the identifier of a permission, such as {@code crowdcontrol:use/foo}.
+	 *
+	 * @param permission permission to convert
+	 * @return permission identifier
+	 */
+	public static @NotNull Identifier permissionId(@NotNull PermissionWrapper permission) {
+		return MinecraftAudiences.asNative(permission.getKey());
+	}
+
+	@Override
+	public @NotNull ArgumentType<String> wordArgument() {
+		// 26.4+ introduced some non-brigadier hardcoded nonsense
+		return StringArgument.word();
+	}
+
+	@Override
+	public @NotNull SuggestionProvider<CommandSourceStack> suggestionProvider(Function<SuggestionsBuilder, CompletableFuture<Suggestions>> suggestions) {
+		// 26.4+ has custom autocompleters that can work client-side so for old behavior you need to specify a custom minecraft class now
+		return SuggestionProviders.serverOnly((server, ctx, builder) -> suggestions.apply(builder));
+	}
 
 	public @NotNull Stream<ServerPlayer> toPlayerStream(@Nullable Collection<UUID> uuids) {
 		MinecraftServer _server = server;

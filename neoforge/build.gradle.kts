@@ -3,7 +3,6 @@ import me.modmuss50.mpp.platforms.modrinth.ModrinthEnvironment
 
 val adventurePlatformModVersion = project.property("adventurePlatformModVersion") as String
 val configurateVersion = project.property("configurateVersion") as String
-val luckPermsVersion = project.property("luckPermsVersion") as String
 val javaWebSocketVersion = project.property("javaWebSocketVersion") as String
 val crowdControlVersion = project.property("crowdControlVersion") as String
 val adventureVersion = project.property("adventureVersion") as String
@@ -83,7 +82,6 @@ repositories {
 dependencies {
     implementation(jarJar("net.kyori:adventure-platform-neoforge:$adventurePlatformModVersion")!!)
     implementation("dev.isxander:yet-another-config-lib:$yaclVersion-neoforge")
-    compileOnly("net.luckperms:api:$luckPermsVersion")
 
     // add transitive deps
     jarJar(project(":base-common")) // this is available via api of mojmap-common (which is available via multiloader plugin) but not added to jar
@@ -106,8 +104,8 @@ dependencies {
 }
 
 publishMods {
-    val versionFrom = "26.3"
-    val versionTo = "26.3"
+    val versionFrom = "26.4"
+    val versionTo = "26.4"
     val curseforgeVersion = ""
 
     file.set(tasks.jar.get().archiveFile)

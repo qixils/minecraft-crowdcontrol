@@ -9,6 +9,7 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.events.ContainerEventHandler;
 import net.minecraft.client.gui.components.events.GuiEventListener;
 import net.minecraft.client.gui.narration.NarrationElementOutput;
+import net.minecraft.client.gui.narration.NarrationTrigger;
 import net.minecraft.client.input.CharacterEvent;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
@@ -59,16 +60,16 @@ public class MapEntryWidget<K, V> extends AbstractWidget implements ContainerEve
 	}
 
 	@Override
-	public void extractRenderState(@NonNull GuiGraphicsExtractor graphics, int mouseX, int mouseY, float a) {
+	public void extractRenderState(@NonNull GuiGraphicsExtractor graphics) {
 		updateButtonStates();
 
 		removeButton.setY(getDimension().y());
 		keyWidget.setDimension(keyWidget.getDimension().withY(getDimension().y()));
 		valueWidget.setDimension(valueWidget.getDimension().withY(getDimension().y()));
 
-		removeButton.extractRenderState(graphics, mouseX, mouseY, a);
-		keyWidget.extractRenderState(graphics, mouseX, mouseY, a);
-		valueWidget.extractRenderState(graphics, mouseX, mouseY, a);
+		removeButton.extractRenderState(graphics);
+		keyWidget.extractRenderState(graphics);
+		valueWidget.extractRenderState(graphics);
 	}
 
 	protected void updateButtonStates() {
@@ -148,5 +149,10 @@ public class MapEntryWidget<K, V> extends AbstractWidget implements ContainerEve
 	@Override
 	public boolean charTyped(CharacterEvent characterEvent) {
 		return ContainerEventHandler.super.charTyped(characterEvent);
+	}
+
+	@Override
+	public NarrationPriority narrationPriority(NarrationTrigger narrationTrigger) {
+		return NarrationPriority.of(this.isFocused(), removeButton.isHovered(), narrationTrigger);
 	}
 }

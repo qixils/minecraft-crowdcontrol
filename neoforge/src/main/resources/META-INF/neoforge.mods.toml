@@ -27,16 +27,9 @@ side = "BOTH"
 [[dependencies.crowdcontrol]]
 modId = "minecraft"
 type = "required"
-versionRange = "[26.2.99,26.4)"
+versionRange = "[26.3.99,26.5)"
 ordering = "NONE"
 side = "BOTH"
-
-[[dependencies.crowdcontrol]]
-modId = "luckperms"
-type = "optional"
-ordering = "AFTER"
-side = "SERVER"
-referralUrl = "https://luckperms.net/download"
 
 [[dependencies.crowdcontrol]]
 modId = "adventure_platform_neoforge"

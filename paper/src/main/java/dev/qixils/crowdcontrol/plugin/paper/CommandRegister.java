@@ -1,5 +1,6 @@
 package dev.qixils.crowdcontrol.plugin.paper;
 
+import dev.qixils.crowdcontrol.common.AbstractPlayerManager;
 import dev.qixils.crowdcontrol.common.command.AbstractCommandRegister;
 import dev.qixils.crowdcontrol.common.command.Command;
 import dev.qixils.crowdcontrol.common.command.CommandConstants;
@@ -110,7 +111,6 @@ public class CommandRegister extends AbstractCommandRegister<Player, PaperCrowdC
 			() -> new DrainCommand(plugin),
 			() -> new FloorIsLavaCommand(plugin),
 			() -> new MegaMineCommand(plugin),
-			() -> new DrainCommand(plugin),
 			() -> new AgeCommand(plugin, true),
 			() -> new AgeCommand(plugin, false)
 		));
@@ -253,6 +253,8 @@ public class CommandRegister extends AbstractCommandRegister<Player, PaperCrowdC
 	@Override
 	protected void onFirstRegistry() {
 		PaperLoader paperPlugin = plugin.getPaperPlugin();
+		for (Command<Player> command : getCommands())
+			plugin.getPermissions().register(AbstractPlayerManager.effectPermission(command.getEffectName()));
 		Bukkit.getPluginManager().registerEvents(new KeepInventoryCommand.Manager(), paperPlugin);
 		Bukkit.getPluginManager().registerEvents(new MovementStatusCommand.Manager(), paperPlugin);
 		Bukkit.getPluginManager().registerEvents(new LootboxCommand.Manager(plugin), paperPlugin);

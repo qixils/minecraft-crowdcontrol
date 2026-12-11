@@ -30,8 +30,8 @@ public class ConfigMissingScreen extends Screen {
 	}
 
 	@Override
-	public void extractRenderState(@NonNull GuiGraphicsExtractor graphics, int mouseX, int mouseY, float a) {
-		super.extractRenderState(graphics, mouseX, mouseY, a);
+	public void extractRenderState(@NonNull GuiGraphicsExtractor graphics) {
+		super.extractRenderState(graphics);
 
 		// Minecraft doesn't have a "label" widget, so we'll have to draw our own text.
 		// textRenderer, text, x, y, maxLineLength, color, hasShadow

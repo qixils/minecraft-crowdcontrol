@@ -1,9 +1,14 @@
 package dev.qixils.crowdcontrol.common;
 
 import com.google.gson.Gson;
+import com.mojang.brigadier.arguments.ArgumentType;
 import com.mojang.brigadier.arguments.StringArgumentType;
+import com.mojang.brigadier.builder.ArgumentBuilder;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.builder.RequiredArgumentBuilder;
+import com.mojang.brigadier.suggestion.SuggestionProvider;
+import com.mojang.brigadier.suggestion.Suggestions;
+import com.mojang.brigadier.suggestion.SuggestionsBuilder;
 import dev.qixils.crowdcontrol.TrackedEffect;
 import dev.qixils.crowdcontrol.TriState;
 import dev.qixils.crowdcontrol.common.command.AbstractCommandRegister;
@@ -70,6 +75,8 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.*;
 import java.util.concurrent.*;
+import java.util.function.Function;
+import java.util.function.Predicate;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
@@ -184,7 +191,7 @@ public abstract class Plugin<P, S> {
 	 */
 	public PermissionWrapper getUsePermission() {
 		return PermissionWrapper.builder()
-			.node("crowdcontrol.use")
+			.key(Key.key(NAMESPACE, "use"))
 			.description("Whether a player is allowed to receive effects")
 			.defaultPermission(isAdminRequired() ? PermissionWrapper.DefaultPermission.OP : PermissionWrapper.DefaultPermission.ALL)
 			.build();
@@ -194,7 +201,7 @@ public abstract class Plugin<P, S> {
 	 * The permission node required to use administrative commands.
 	 */
 	public static final PermissionWrapper ADMIN_PERMISSION = PermissionWrapper.builder()
-		.node("crowdcontrol.admin")
+		.key(Key.key(NAMESPACE, "admin"))
 		.description("Whether a player is allowed to use administrative commands")
 		.defaultPermission(PermissionWrapper.DefaultPermission.OP)
 		.build();
@@ -577,6 +584,62 @@ public abstract class Plugin<P, S> {
 	public abstract MCCCPlayer getPlayer(@NotNull P player);
 
 	/**
+	 * Creates a permission predicate for command users.
+	 *
+	 * @param permission permission node
+	 * @return permission predicate
+	 */
+	@NotNull
+	public abstract Predicate<S> permissionPredicate(PermissionWrapper permission);
+
+	/**
+	 * Wraps a command's execution with a permission check.
+	 * <p>
+	 * By default, this returns the command unchanged,
+	 * as {@link #permissionPredicate(PermissionWrapper)} already enforces the permission.
+	 * Platforms whose permission predicates cannot fully enforce a permission
+	 * should override this to perform the full check at execution time.
+	 *
+	 * @param permission permission required to run the command
+	 * @param command command to wrap
+	 * @return wrapped command
+	 */
+	@NotNull
+	public com.mojang.brigadier.Command<S> guardPermission(@NotNull PermissionWrapper permission, @NotNull com.mojang.brigadier.Command<S> command) {
+		return command;
+	}
+
+	/**
+	 * Applies {@link #guardPermission(PermissionWrapper, com.mojang.brigadier.Command)} to a builder's command, if it has one.
+	 * Must be called before the builder is attached to its parent.
+	 */
+	private <T extends ArgumentBuilder<S, T>> T guarded(@NotNull PermissionWrapper permission, @NotNull T builder) {
+		com.mojang.brigadier.Command<S> command = builder.getCommand();
+		return command == null ? builder : builder.executes(guardPermission(permission, command));
+	}
+
+	/**
+	 * Creates a single-word string argument type.
+	 *
+	 * @return word argument type
+	 */
+	@NotNull
+	public ArgumentType<String> wordArgument() {
+		return StringArgumentType.word();
+	}
+
+	/**
+	 * Creates a suggestion provider against a {@link SuggestionsBuilder}.
+	 *
+	 * @param suggestions function generating suggestions from a builder
+	 * @return suggestion provider
+	 */
+	@NotNull
+	public SuggestionProvider<S> suggestionProvider(Function<SuggestionsBuilder, CompletableFuture<Suggestions>> suggestions) {
+		return (ctx, builder) -> suggestions.apply(builder);
+	}
+
+	/**
 	 * Attempts to cast the provided object as a player.
 	 * This should not be directly extended, instead see {@link #asPlayer(Object)}.
 	 *
@@ -747,9 +810,9 @@ public abstract class Plugin<P, S> {
 			});
 
 		var accountCommand = LiteralArgumentBuilder.<S>literal("account")
-			.requires(user -> mapper.hasPermission(user, getUsePermission())) // TODO test (this didnt work in cloud but might work now)
-			.then(accountLinkCommand)
-			.then(accountUnlinkCommand);
+			.requires(permissionPredicate(getUsePermission()))
+			.then(guarded(getUsePermission(), accountLinkCommand))
+			.then(guarded(getUsePermission(), accountUnlinkCommand));
 		commands.add(accountCommand);
 
 		//// Session Command ////
@@ -821,16 +884,16 @@ public abstract class Plugin<P, S> {
 			});
 
 		var sessionCmd = LiteralArgumentBuilder.<S>literal("session")
-			.requires(user -> mapper.hasPermission(user, getUsePermission()))
-			.then(sessionStartCmd)
-			.then(sessionStopCmd);
+			.requires(permissionPredicate(getUsePermission()))
+			.then(guarded(getUsePermission(), sessionStartCmd))
+			.then(guarded(getUsePermission(), sessionStopCmd));
 		commands.add(sessionCmd);
 
 		//// CrowdControl Command ////
 
 		// status command
 		var crowdcontrolStatusCmd = LiteralArgumentBuilder.<S>literal("status")
-			.requires(mapper::isAdmin)
+			.requires(permissionPredicate(Plugin.ADMIN_PERMISSION))
 			.executes(commandContext -> {
 				Audience audience = mapper.asAudience(commandContext.getSource());
 				if (crowdControl == null) {
@@ -884,7 +947,7 @@ public abstract class Plugin<P, S> {
 			});
 		// reloadconfig command
 		var crowdcontrolReloadconfigCmd = LiteralArgumentBuilder.<S>literal("reloadconfig")
-			.requires(mapper::isAdmin)
+			.requires(permissionPredicate(Plugin.ADMIN_PERMISSION))
 			.executes(ctx -> {
 				Audience audience = mapper.asAudience(ctx.getSource());
 				loadConfig();
@@ -896,11 +959,13 @@ public abstract class Plugin<P, S> {
 		LiteralArgumentBuilder<S> crowdcontrolExecuteCmd;
 		if (SemVer.MOD.isSnapshot()) { // TODO: make command generally available
 			crowdcontrolExecuteCmd = LiteralArgumentBuilder.<S>literal("execute")
-				.requires(mapper::isAdmin)
-				.then(
-					RequiredArgumentBuilder.<S, String>argument("effect", StringArgumentType.word())
+				.requires(permissionPredicate(Plugin.ADMIN_PERMISSION))
+				.then(guarded(Plugin.ADMIN_PERMISSION,
+					RequiredArgumentBuilder.<S, String>argument("effect", wordArgument())
 						.suggests(
-							(ctx, builder) -> CompletableFuture.supplyAsync(() -> {
+							// this can't be SuggestLiteralString because of like race condition stuff, we don't know what commands there are yet
+							//  (TODO: look into and fix this because this probably should be doable; well actually the issue is minecraft itself dude and their delayed registry inits iirc)
+							suggestionProvider(builder -> CompletableFuture.supplyAsync(() -> {
 								String remaining = builder.getRemainingLowerCase();
 								commandRegister()
 									.getCommands()
@@ -910,7 +975,7 @@ public abstract class Plugin<P, S> {
 									.sorted()
 									.forEachOrdered(builder::suggest);
 								return builder.build();
-							})
+							}))
 						)
 						.executes(commandContext -> {
 							// TODO: allow targeting multiple players
@@ -960,15 +1025,15 @@ public abstract class Plugin<P, S> {
 							cc.executeEffect(payload, source);
 							return 1;
 						})
-				);
+				));
 		} else {
 			crowdcontrolExecuteCmd = null;
 		}
 
 		var crowdcontrolCmd = LiteralArgumentBuilder.<S>literal("crowdcontrol")
-			.then(crowdcontrolStatusCmd)
+			.then(guarded(Plugin.ADMIN_PERMISSION, crowdcontrolStatusCmd))
 			.then(crowdcontrolVersionCmd)
-			.then(crowdcontrolReloadconfigCmd);
+			.then(guarded(Plugin.ADMIN_PERMISSION, crowdcontrolReloadconfigCmd));
 		if (crowdcontrolExecuteCmd != null) crowdcontrolCmd = crowdcontrolCmd.then(crowdcontrolExecuteCmd);
 		commands.add(crowdcontrolCmd);
 
@@ -1502,7 +1567,7 @@ public abstract class Plugin<P, S> {
 			}
 			// TODO: restore? maybe go for less of a warning angle and more of an informational angle,
 			//  like hey some effects can't be used because you aren't a host / aren't a client
-//			if (!globalEffectsUsable() && mapper.isAdmin(player))
+//			if (!globalEffectsUsable() && hasPermission(player, Plugin.ADMIN_PERMISSION))
 //				audience.sendMessage(NO_GLOBAL_EFFECTS_MESSAGE);
 		});
 		ccPlayer.getEventManager().registerEventRunnable(CCEventType.AUTHENTICATED, () -> {

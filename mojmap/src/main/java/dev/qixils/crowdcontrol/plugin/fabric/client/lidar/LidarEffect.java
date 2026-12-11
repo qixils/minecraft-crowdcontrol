@@ -8,7 +8,6 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.tags.FluidTags;
 import net.minecraft.util.ARGB;
-import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.util.Util;
 import net.minecraft.world.entity.Entity;
@@ -222,7 +221,7 @@ public final class LidarEffect {
 		// lift the dot off the surface just enough that it doesn't z-fight with it
 		double lift = 0.01 + distance * 0.0005;
 		// sized to stay a few pixels across when seen from where it was scanned
-		float half = (float) Mth.clamp(distance * 0.002, 0.004, 0.25);
+		float half = (float) Math.clamp(distance * 0.002, 0.004, 0.25);
 		// a little variation in brightness keeps the cloud from looking like flat paint
 		color = ARGB.scaleRGB(color, 0.8F + random.nextFloat() * 0.2F);
 		return new LidarDot(

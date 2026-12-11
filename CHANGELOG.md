@@ -2,6 +2,12 @@
 
 A list of all changes made to the software in reverse chronological order.
 
+## 4.7.2
+
+- Added support for 26.4
+- (26.1+) Fixed "Language Shuffle" effect
+- (26.1+) Fixed warning about Drain effect
+
 ## 4.7.1
 
 Fixed shader effects not clearing if you left with one active on Fabric/NeoForge 26.3+.

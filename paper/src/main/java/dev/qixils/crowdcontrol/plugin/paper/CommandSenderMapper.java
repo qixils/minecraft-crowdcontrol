@@ -2,7 +2,6 @@ package dev.qixils.crowdcontrol.plugin.paper;
 
 import dev.qixils.crowdcontrol.common.EntityMapper;
 import dev.qixils.crowdcontrol.common.util.PermissionWrapper;
-import dev.qixils.crowdcontrol.plugin.paper.utils.PaperUtil;
 import lombok.Getter;
 import lombok.RequiredArgsConstructor;
 import net.kyori.adventure.audience.Audience;
@@ -32,6 +31,6 @@ class CommandSenderMapper<E extends CommandSender> implements EntityMapper<E> {
 
 	@Override
 	public boolean hasPermission(@NotNull E entity, @NotNull PermissionWrapper perm) {
-		return PaperUtil.hasPermission(entity, PaperUtil.toPaper(perm));
+		return plugin.getPermissions().hasPermission(entity, perm);
 	}
 }

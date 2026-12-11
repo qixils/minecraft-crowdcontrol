@@ -20,8 +20,8 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 public abstract class ResultSlotMixin extends Slot {
 
 	// dummy constructor
-	public ResultSlotMixin(Container inventory, int index, int x, int y) {
-		super(inventory, index, x, y);
+	public ResultSlotMixin(Container container, int slot, int x, int y, Section section) {
+		super(container, slot, x, y, section);
 	}
 
 	@Inject(method = "onTake", at = @At("HEAD"))

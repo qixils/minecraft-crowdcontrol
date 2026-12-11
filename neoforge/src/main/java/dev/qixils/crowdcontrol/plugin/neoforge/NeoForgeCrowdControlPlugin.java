@@ -1,19 +1,24 @@
 package dev.qixils.crowdcontrol.plugin.neoforge;
 
+import com.mojang.brigadier.Command;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import dev.qixils.crowdcontrol.common.VersionMetadata;
+import dev.qixils.crowdcontrol.common.util.PermissionWrapper;
 import dev.qixils.crowdcontrol.plugin.fabric.ModdedCrowdControlPlugin;
 import dev.qixils.crowdcontrol.plugin.fabric.packets.*;
-import dev.qixils.crowdcontrol.plugin.fabric.utils.PermissionUtil;
-import dev.qixils.crowdcontrol.plugin.neoforge.util.LuckPermsPermissionUtil;
-import dev.qixils.crowdcontrol.plugin.neoforge.util.NeoForgePermissionUtil;
+import dev.qixils.crowdcontrol.plugin.neoforge.util.NeoForgePermissions;
+import dev.qixils.crowdcontrol.plugin.neoforge.util.PermissionCheckUnion;
 import lombok.Getter;
+import net.kyori.adventure.text.format.NamedTextColor;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.permissions.Permission;
+import net.minecraft.server.permissions.PermissionCheck;
+import net.minecraft.server.permissions.PermissionLevel;
+import net.minecraft.server.permissions.PermissionProviderCheck;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
-import net.neoforged.fml.ModList;
 import net.neoforged.fml.loading.FMLLoader;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.RegisterCommandsEvent;
@@ -27,25 +32,25 @@ import org.jetbrains.annotations.Nullable;
 
 import java.io.InputStream;
 import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Optional;
+import java.util.function.Predicate;
 import java.util.stream.Stream;
+
+import static net.kyori.adventure.text.Component.translatable;
 
 // TODO: improve pause checks
 
 @Getter
 public class NeoForgeCrowdControlPlugin extends ModdedCrowdControlPlugin {
-	private final PermissionUtil permissionUtil;
+	private final NeoForgePermissions permissions;
 	private final ModContainer container;
 
 	public NeoForgeCrowdControlPlugin(ModContainer container, IEventBus modBus) {
 		super();
 		this.container = container;
-
-		if (ModList.get().isLoaded("luckperms")) {
-			permissionUtil = new LuckPermsPermissionUtil();
-		} else {
-			permissionUtil = new NeoForgePermissionUtil();
-		}
+		this.permissions = new NeoForgePermissions(this);
 
 		modBus.addListener(this::registerPayloadHandlers);
 		NeoForge.EVENT_BUS.addListener(this::registerChatCommandsEvent);
@@ -70,6 +75,46 @@ public class NeoForgeCrowdControlPlugin extends ModdedCrowdControlPlugin {
 		for (LiteralArgumentBuilder<CommandSourceStack> command : registerChatCommands()) {
 			dispatcher.register(command);
 		}
+	}
+
+	@Override
+	public boolean hasPermission(@NotNull ServerPlayer player, @NotNull PermissionWrapper permission) {
+		return permissions.hasPermission(player, permission);
+	}
+
+	@Override
+	public boolean hasPermission(@NotNull CommandSourceStack source, @NotNull PermissionWrapper permission) {
+		ServerPlayer player = source.getPlayer();
+		if (player != null) return permissions.hasPermission(player, permission);
+		return hasDefaultPermission(source.permissions(), permission);
+	}
+
+	/**
+	 * {@inheritDoc}
+	 * <p>
+	 * Command requirements on NeoForge can only see the source's permission set, not the player,
+	 * so this cannot query the PermissionAPI and permissions cannot be denied here.
+	 * It only decides whether the command is shown, and {@link #guardPermission} enforces the full check.
+	 */
+	@Override
+	public @NotNull Predicate<CommandSourceStack> permissionPredicate(@NotNull PermissionWrapper permission) {
+		List<PermissionCheck> checks = new ArrayList<>(2);
+		checks.add(new PermissionCheck.Require(new Permission.Atom(permissionId(permission))));
+		PermissionLevel level = defaultLevel(permission);
+		if (level != null) checks.add(new PermissionCheck.Require(new Permission.HasCommandLevel(level)));
+		PermissionCheck check = checks.size() == 1 ? checks.getFirst() : new PermissionCheckUnion(checks);
+		return new PermissionProviderCheck<>(check).cast();
+	}
+
+	@Override
+	public @NotNull Command<CommandSourceStack> guardPermission(@NotNull PermissionWrapper permission, @NotNull Command<CommandSourceStack> command) {
+		return ctx -> {
+			if (!hasPermission(ctx.getSource(), permission)) {
+				commandSenderMapper().asAudience(ctx.getSource()).sendMessage(output(translatable("cc.command.no-permission", NamedTextColor.RED)));
+				return 0;
+			}
+			return command.run(ctx);
+		};
 	}
 
 	private void onResponsePacket(ResponseVersionC2S payload, IPayloadContext context) {
